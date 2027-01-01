@@ -1,0 +1,387 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHex64(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidEmail(e) {
+      return e is string && e.size() >= 3 && e.size() <= 200 && e.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && ownerId == request.auth.uid;
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'senderName', 'companyName', 'companyAddress',
+          'contactEmail', 'contactPhone', 'unsubscribeInstructions',
+          'maxFollowUps', 'defaultFollowUpGapDays', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'senderName', 'companyName', 'companyAddress',
+          'contactEmail', 'contactPhone', 'unsubscribeInstructions',
+          'maxFollowUps', 'defaultFollowUpGapDays', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 150
+        && data.companyAddress is string && data.companyAddress.size() >= 1 && data.companyAddress.size() <= 300
+        && isValidEmail(data.contactEmail)
+        && data.contactPhone is string && data.contactPhone.size() <= 50
+        && data.unsubscribeInstructions is string && data.unsubscribeInstructions.size() >= 10 && data.unsubscribeInstructions.size() <= 500
+        && data.maxFollowUps is int && data.maxFollowUps >= 1 && data.maxFollowUps <= 5
+        && data.defaultFollowUpGapDays is int && data.defaultFollowUpGapDays >= 1 && data.defaultFollowUpGapDays <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'ownerId', 'contactName', 'businessName', 'businessWebsite',
+          'email', 'emailLower', 'emailKey', 'country', 'location',
+          'industry', 'leadSource', 'assignedOwner', 'assignedAccountId',
+          'consentStatus', 'consentBasis', 'consentEvidence', 'consentDate',
+          'notes', 'leadStatus', 'followUpCount', 'maxFollowUpsOverride',
+          'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'contactName', 'businessName', 'businessWebsite',
+          'email', 'emailLower', 'emailKey', 'country', 'location',
+          'industry', 'leadSource', 'assignedOwner', 'assignedAccountId',
+          'consentStatus', 'consentBasis', 'consentEvidence', 'consentDate',
+          'notes', 'leadStatus', 'followUpCount', 'maxFollowUpsOverride',
+          'createdDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 120
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 160
+        && data.businessWebsite is string && data.businessWebsite.size() <= 250
+        && isValidEmail(data.email)
+        && isValidEmail(data.emailLower)
+        && data.emailLower == data.email.lower()
+        && isValidHex64(data.emailKey)
+        && data.country is string && data.country.size() <= 100
+        && data.location is string && data.location.size() <= 120
+        && data.industry is string && data.industry.size() <= 100
+        && data.leadSource is string && data.leadSource.size() <= 100
+        && data.assignedOwner is string && data.assignedOwner.size() <= 120
+        && data.assignedAccountId is string && data.assignedAccountId.size() <= 128
+        && data.consentStatus in ['Pending', 'Valid', 'Withdrawn', 'Unsubscribed', 'Bounced']
+        && data.consentBasis in ['None', 'Express Opt-in', 'Inbound Inquiry', 'Existing Customer', 'Event Contact', 'Contractual', 'Other Documented Basis']
+        && data.consentEvidence is string && data.consentEvidence.size() <= 1000
+        && data.consentDate is string && data.consentDate.size() <= 30
+        && (data.consentStatus != 'Valid' || (data.consentBasis != 'None' && data.consentEvidence.size() >= 3 && data.consentDate.size() >= 10))
+        && data.notes is string && data.notes.size() <= 2000
+        && data.leadStatus in ['New', 'Qualified', 'Contacted', 'Replied', 'Converted', 'Disqualified']
+        && data.followUpCount is int && data.followUpCount >= 0 && data.followUpCount <= 20
+        && data.maxFollowUpsOverride is int && data.maxFollowUpsOverride >= 0 && data.maxFollowUpsOverride <= 5
+        && isValidDateStr(data.createdDate)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailRegistry(data) {
+      return data.keys().hasAll(['ownerId', 'emailLower', 'leadId', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'emailLower', 'leadId', 'createdAt'])
+        && data.ownerId == request.auth.uid
+        && isValidEmail(data.emailLower)
+        && isValidId(data.leadId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEmailAccount(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'emailAddress', 'status',
+          'dailySoftRefLimit', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'emailAddress', 'status',
+          'dailySoftRefLimit', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isValidEmail(data.emailAddress)
+        && data.status in ['Active', 'Paused', 'Archived']
+        && data.dailySoftRefLimit is int && data.dailySoftRefLimit >= 1 && data.dailySoftRefLimit <= 500
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'leadId', 'leadName', 'leadEmail',
+          'accountId', 'accountEmail', 'subject', 'sentAt', 'sentDate',
+          'messageType', 'gmailThreadId', 'manualSendConfirmed',
+          'replyStatus', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'leadId', 'leadName', 'leadEmail',
+          'accountId', 'accountEmail', 'subject', 'sentAt', 'sentDate',
+          'messageType', 'gmailThreadId', 'manualSendConfirmed',
+          'replyStatus', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.leadId)
+        && data.leadName is string && data.leadName.size() >= 1 && data.leadName.size() <= 160
+        && isValidEmail(data.leadEmail)
+        && isValidId(data.accountId)
+        && isValidEmail(data.accountEmail)
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 250
+        && data.sentAt is string && data.sentAt.size() >= 10 && data.sentAt.size() <= 40
+        && isValidDateStr(data.sentDate)
+        && data.messageType in ['Initial', 'Follow-up', 'Reply']
+        && data.gmailThreadId is string && data.gmailThreadId.size() <= 128
+        && data.manualSendConfirmed is bool
+        && (data.messageType == 'Reply' || data.manualSendConfirmed == true)
+        && data.replyStatus in ['Awaiting Reply', 'Replied', 'Bounced', 'No Reply', 'Unsubscribed']
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFollowUp(data) {
+      return data.keys().hasAll([
+          'ownerId', 'leadId', 'leadName', 'businessName', 'leadEmail',
+          'accountId', 'dueDate', 'sequenceNumber', 'status',
+          'subjectTemplate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'leadId', 'leadName', 'businessName', 'leadEmail',
+          'accountId', 'dueDate', 'sequenceNumber', 'status',
+          'subjectTemplate', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.leadId)
+        && data.leadName is string && data.leadName.size() >= 1 && data.leadName.size() <= 120
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 160
+        && isValidEmail(data.leadEmail)
+        && data.accountId is string && data.accountId.size() <= 128
+        && isValidDateStr(data.dueDate)
+        && data.sequenceNumber is int && data.sequenceNumber >= 1 && data.sequenceNumber <= 5
+        && data.status in ['Scheduled', 'Completed', 'Cancelled - Replied', 'Cancelled - Suppressed', 'Cancelled - Manual']
+        && data.subjectTemplate is string && data.subjectTemplate.size() <= 250
+        && data.notes is string && data.notes.size() <= 1500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSuppressionEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'emailLower', 'leadId', 'reason', 'notes', 'suppressedDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'emailLower', 'leadId', 'reason', 'notes', 'suppressedDate', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidEmail(data.email)
+        && isValidEmail(data.emailLower)
+        && data.emailLower == data.email.lower()
+        && data.leadId is string && data.leadId.size() <= 128
+        && data.reason in ['Unsubscribed', 'Objected', 'Hard Bounce', 'Manual Block']
+        && data.notes is string && data.notes.size() <= 1000
+        && isValidDateStr(data.suppressedDate)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'action', 'entityType', 'entityId', 'summary', 'actorEmail', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'action', 'entityType', 'entityId', 'summary', 'actorEmail', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.entityType in ['Lead', 'EmailAccount', 'EmailLog', 'FollowUp', 'Suppression', 'Settings', 'Backup']
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && isValidEmail(data.actorEmail)
+        && data.createdAt is timestamp;
+    }
+
+    // Workspace settings (keyed by uid)
+    match /workspaceSettings/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidWorkspaceSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidWorkspaceSettings(incoming())
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'senderName', 'companyName', 'companyAddress', 'contactEmail',
+          'contactPhone', 'unsubscribeInstructions', 'maxFollowUps',
+          'defaultFollowUpGapDays', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Business leads
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(leadId)
+        && isSignedIn()
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidLead(incoming())
+        && isValidId(leadId)
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdDate == existing().createdDate
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'contactName', 'businessName', 'businessWebsite',
+          'email', 'emailLower', 'emailKey', 'country', 'location',
+          'industry', 'leadSource', 'assignedOwner', 'assignedAccountId',
+          'consentStatus', 'consentBasis', 'consentEvidence', 'consentDate',
+          'notes', 'leadStatus', 'followUpCount', 'maxFollowUpsOverride',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(leadId) && isOwner(existing().ownerId);
+    }
+
+    // Email uniqueness registry (prevents duplicate emails per workspace)
+    match /emailRegistry/{emailKey} {
+      allow get: if isValidHex64(emailKey) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isValidHex64(emailKey)
+        && isSignedIn()
+        && isValidEmailRegistry(incoming())
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/emailRegistry/$(emailKey));
+      allow update: if false;
+      allow delete: if isValidHex64(emailKey) && isOwner(existing().ownerId);
+    }
+
+    // Email accounts (tracking & reporting only)
+    match /emailAccounts/{accountId} {
+      allow get: if isValidId(accountId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(accountId)
+        && isSignedIn()
+        && isValidEmailAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidEmailAccount(incoming())
+        && isValidId(accountId)
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'emailAddress', 'status',
+          'dailySoftRefLimit', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(accountId) && isOwner(existing().ownerId);
+    }
+
+    // Manual email activity logs
+    match /emailLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(logId)
+        && isSignedIn()
+        && isValidEmailLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidEmailLog(incoming())
+        && isValidId(logId)
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().leadId == existing().leadId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'gmailThreadId', 'replyStatus', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(logId) && isOwner(existing().ownerId);
+    }
+
+    // Configurable follow-up tasks (terminal status locked)
+    match /followUps/{followUpId} {
+      allow get: if isValidId(followUpId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(followUpId)
+        && isSignedIn()
+        && isValidFollowUp(incoming())
+        && incoming().status == 'Scheduled'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidFollowUp(incoming())
+        && isValidId(followUpId)
+        && isOwner(existing().ownerId)
+        && existing().status == 'Scheduled'
+        && incoming().ownerId == existing().ownerId
+        && incoming().leadId == existing().leadId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dueDate', 'accountId', 'status', 'subjectTemplate', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(followUpId) && isOwner(existing().ownerId);
+    }
+
+    // Permanent suppression list (no update, no client delete)
+    match /suppressionList/{suppressionId} {
+      allow get: if isValidHex64(suppressionId) && isSignedIn() && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidHex64(suppressionId)
+        && isSignedIn()
+        && isValidSuppressionEntry(incoming())
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/suppressionList/$(suppressionId));
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Append-only audit log
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(logId)
+        && isSignedIn()
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Code Nexts CRM",
+  "description": "Consent-first business lead management, manual email activity tracking, follow-up scheduling, and compliance analytics CRM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

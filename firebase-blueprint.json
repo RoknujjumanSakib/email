@@ -1,0 +1,648 @@
+{
+  "entities": {
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "User workspace compliance, sender identity, and follow-up configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "companyAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "contactEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "unsubscribeInstructions": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "maxFollowUps": {
+          "type": "integer",
+          "description": "Maximum number of follow-ups permitted per eligible contact (default 2, range 1-5)."
+        },
+        "defaultFollowUpGapDays": {
+          "type": "integer",
+          "description": "Default gap in business days between follow-ups."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "senderName",
+        "companyName",
+        "companyAddress",
+        "contactEmail",
+        "contactPhone",
+        "unsubscribeInstructions",
+        "maxFollowUps",
+        "defaultFollowUpGapDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Business lead record with documented consent basis and status tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "businessWebsite": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "emailLower": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "emailKey": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "industry": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "leadSource": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "assignedOwner": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "assignedAccountId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "consentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Valid", "Withdrawn", "Unsubscribed", "Bounced"]
+        },
+        "consentBasis": {
+          "type": "string",
+          "enum": [
+            "None",
+            "Express Opt-in",
+            "Inbound Inquiry",
+            "Existing Customer",
+            "Event Contact",
+            "Contractual",
+            "Other Documented Basis"
+          ]
+        },
+        "consentEvidence": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "consentDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "leadStatus": {
+          "type": "string",
+          "enum": ["New", "Qualified", "Contacted", "Replied", "Converted", "Disqualified"]
+        },
+        "followUpCount": {
+          "type": "integer"
+        },
+        "maxFollowUpsOverride": {
+          "type": "integer"
+        },
+        "createdDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "contactName",
+        "businessName",
+        "businessWebsite",
+        "email",
+        "emailLower",
+        "emailKey",
+        "country",
+        "location",
+        "industry",
+        "leadSource",
+        "assignedOwner",
+        "assignedAccountId",
+        "consentStatus",
+        "consentBasis",
+        "consentEvidence",
+        "consentDate",
+        "notes",
+        "leadStatus",
+        "followUpCount",
+        "maxFollowUpsOverride",
+        "createdDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmailRegistryEntry": {
+      "title": "EmailRegistryEntry",
+      "description": "Uniqueness index entry preventing duplicate lead email addresses per workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "emailLower": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "leadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "emailLower", "leadId", "createdAt"]
+    },
+    "EmailAccount": {
+      "title": "EmailAccount",
+      "description": "Mailbox profile used for tracking and reporting only (never automated rotation).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "emailAddress": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Paused", "Archived"]
+        },
+        "dailySoftRefLimit": {
+          "type": "integer"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "emailAddress",
+        "status",
+        "dailySoftRefLimit",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmailLog": {
+      "title": "EmailLog",
+      "description": "Manually logged email activity requiring explicit send confirmation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leadName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "leadEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "sentAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "sentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "messageType": {
+          "type": "string",
+          "enum": ["Initial", "Follow-up", "Reply"]
+        },
+        "gmailThreadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "manualSendConfirmed": {
+          "type": "boolean"
+        },
+        "replyStatus": {
+          "type": "string",
+          "enum": ["Awaiting Reply", "Replied", "Bounced", "No Reply", "Unsubscribed"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "leadId",
+        "leadName",
+        "leadEmail",
+        "accountId",
+        "accountEmail",
+        "subject",
+        "sentAt",
+        "sentDate",
+        "messageType",
+        "gmailThreadId",
+        "manualSendConfirmed",
+        "replyStatus",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Manually scheduled follow-up reminder for consented contacts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leadId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "leadName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "leadEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sequenceNumber": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Scheduled",
+            "Completed",
+            "Cancelled - Replied",
+            "Cancelled - Suppressed",
+            "Cancelled - Manual"
+          ]
+        },
+        "subjectTemplate": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "leadId",
+        "leadName",
+        "businessName",
+        "leadEmail",
+        "accountId",
+        "dueDate",
+        "sequenceNumber",
+        "status",
+        "subjectTemplate",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SuppressionEntry": {
+      "title": "SuppressionEntry",
+      "description": "Permanent suppression record for unsubscribed, objected, or hard-bounced emails.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "emailLower": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "leadId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["Unsubscribed", "Objected", "Hard Bounce", "Manual Block"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "suppressedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "emailLower",
+        "leadId",
+        "reason",
+        "notes",
+        "suppressedDate",
+        "createdAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only audit trail recording key CRM mutations and compliance changes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "entityType": {
+          "type": "string",
+          "enum": [
+            "Lead",
+            "EmailAccount",
+            "EmailLog",
+            "FollowUp",
+            "Suppression",
+            "Settings",
+            "Backup"
+          ]
+        },
+        "entityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "action",
+        "entityType",
+        "entityId",
+        "summary",
+        "actorEmail",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaceSettings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Per-user workspace compliance and follow-up configuration."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Business leads owned by the authenticated user."
+    },
+    "/emailRegistry/{emailKey}": {
+      "schema": { "$ref": "#/entities/EmailRegistryEntry" },
+      "description": "Deterministic email uniqueness index keyed by sha256(ownerId:emailLower)."
+    },
+    "/emailAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/EmailAccount" },
+      "description": "Mailbox profiles tracked for reporting purposes only."
+    },
+    "/emailLogs/{logId}": {
+      "schema": { "$ref": "#/entities/EmailLog" },
+      "description": "Manually logged email activity records."
+    },
+    "/followUps/{followUpId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Scheduled follow-up tasks linked to eligible leads."
+    },
+    "/suppressionList/{suppressionId}": {
+      "schema": { "$ref": "#/entities/SuppressionEntry" },
+      "description": "Permanent suppression list for unsubscribed, objected, or bounced contacts."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit log of significant CRM changes."
+    }
+  }
+}
